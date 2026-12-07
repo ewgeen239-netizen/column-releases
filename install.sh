@@ -35,7 +35,7 @@ url=$(json zip.url)
 sum=$(json zip.sha512)
 case "$url" in "https://github.com/$REPO/releases/download/"*) ;; *) fail "Чужой адрес файла." ;; esac
 
-bold "→ Скачиваю Column $version…"
+bold "→ Скачиваю Column ${version}…"
 curl -fL --retry 3 --progress-bar -o "$tmp/column.zip" "$url" || fail "Загрузка оборвалась, попробуй ещё раз."
 [ "$(shasum -a 512 "$tmp/column.zip" | cut -d' ' -f1)" = "$sum" ] || fail "Контрольная сумма не сходится — файл повреждён."
 
@@ -53,7 +53,7 @@ if pgrep -xq Column; then
   for _ in $(seq 1 20); do pgrep -xq Column || break; sleep 0.5; done
 fi
 
-bold "→ Ставлю в $dest…"
+bold "→ Ставлю в ${dest}…"
 rm -rf "$dest/Column.app"
 /usr/bin/ditto "$app" "$dest/Column.app"
 /usr/bin/xattr -dr com.apple.quarantine "$dest/Column.app" 2>/dev/null || true
