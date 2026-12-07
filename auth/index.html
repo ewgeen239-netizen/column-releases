@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  Пересылка входа Meta в Column на Маке.
+  Meta возвращает после входа только на https-адрес, а Column живёт на http://127.0.0.1:<порт>.
+  Эта страница сразу пересылает code и state в Column на этом же компьютере.
+  Порт берётся из начала state («47630-…»). Страница ничего не хранит и никуда больше не отправляет:
+  код без секрета приложения бесполезен, а state одноразовый.
+-->
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F2WlMYKWOnGPheVIhYHy4/Al4PgoOdxLxGeT6OLqRGs='; style-src 'unsafe-inline'">
+  <title>Column — возвращаемся в приложение</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#09090b;color:#f4f4f5;font:16px/1.5 -apple-system,system-ui,sans-serif}
+    main{max-width:420px;padding:32px;border:1px solid #27272a;border-radius:24px;background:#111113}
+    h1{font-size:22px;margin:0 0 8px}p{margin:0;color:#a1a1aa}
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="t">Возвращаемся в Column…</h1>
+    <p id="d">Если ничего не происходит, проверь, что Column открыт, и начни вход заново во вкладке «Аккаунты».</p>
+  </main>
+  <script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var m = /^(\d{2,5})-[A-Za-z0-9_-]{32}$/.exec(q.get("state") || "");
+  var port = m ? Number(m[1]) : 0;
+  if (port >= 1024 && port <= 65535) {
+    var keep = new URLSearchParams();
+    ["code", "state", "error", "error_reason", "error_description"].forEach(function (k) {
+      if (q.has(k)) keep.set(k, q.get(k));
+    });
+    location.replace("http://127.0.0.1:" + port + "/api/channels/callback/meta?" + keep.toString());
+  } else {
+    document.getElementById("t").textContent = "Ссылка не от Column";
+    document.getElementById("d").textContent = "Начни вход заново во вкладке «Аккаунты» в Column.";
+  }
+})();
+  </script>
+</body>
+</html>
