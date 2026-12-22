@@ -26,8 +26,9 @@ major=$(sw_vers -productVersion | cut -d. -f1)
 tmp=$(mktemp -d -t column-install)
 trap 'rm -rf "$tmp"' EXIT
 
+# пропала связь — пробуем заново, а не ждём бесконечно
 bold "→ Ищу последнюю версию Column…"
-curl -fsSL --retry 3 -o "$tmp/latest.json" "$FEED/latest.json" || fail "Не получилось связаться с GitHub."
+curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors -o "$tmp/latest.json" "$FEED/latest.json" || fail "Не получилось связаться с GitHub."
 json() { /usr/bin/plutil -extract "$1" raw -o - "$tmp/latest.json"; }
 [ "$(json bundleId)" = "$BUNDLE_ID" ] || fail "Странное описание версии."
 version=$(json version)
@@ -36,7 +37,7 @@ sum=$(json zip.sha512)
 case "$url" in "https://github.com/$REPO/releases/download/"*) ;; *) fail "Чужой адрес файла." ;; esac
 
 bold "→ Скачиваю Column ${version}…"
-curl -fL --retry 3 --progress-bar -o "$tmp/column.zip" "$url" || fail "Загрузка оборвалась, попробуй ещё раз."
+curl -fL --connect-timeout 10 --speed-limit 1000 --speed-time 30 --retry 3 --retry-all-errors --progress-bar -o "$tmp/column.zip" "$url" || fail "Загрузка оборвалась, попробуй ещё раз."
 [ "$(shasum -a 512 "$tmp/column.zip" | cut -d' ' -f1)" = "$sum" ] || fail "Контрольная сумма не сходится — файл повреждён."
 
 /usr/bin/ditto -x -k "$tmp/column.zip" "$tmp/app"
